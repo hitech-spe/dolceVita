@@ -209,7 +209,7 @@ describe('ContractsTabComponent', () => {
         licenseReleasedBy: 'MCTC',
         licenseCountry: 'Italia',
         address: 'Via Roma 10, Mottola',
-        phone: '+393331234567'
+        phone: '+393339876543'
       }
     ];
 
@@ -221,7 +221,7 @@ describe('ContractsTabComponent', () => {
     expect(component.editedDetails.driverLicenseNumber).toBe('PAT123');
     expect(component.editedDetails.driverLicenseCountry).toBe('Italia');
     expect(component.editedDetails.driverAddress).toBe('Via Roma 10, Mottola');
-    expect(component.editedDetails.driverPhone).toBe('+393331234567');
+    expect(component.editedDetails.driverPhone).toBe('+393339876543');
   });
 
   it('should save edited contract, updating customerName, residence address, and resetting Cargos status', async () => {
@@ -760,6 +760,33 @@ describe('ContractsTabComponent', () => {
       await component.deleteContract(contractToDelete);
 
       expect(mockRentalService.deleteContract).not.toHaveBeenCalled();
+    });
+
+    it('should NOT inherit previous driver phone in onRifMainDriverChange', () => {
+      component.availableCustomers = [
+        { id: 'c1', firstName: 'Mario', lastName: 'Rossi', phone: '3339998877', address: 'Via Roma 1' },
+        { id: 'c2', firstName: 'Anna', lastName: 'Verdi', phone: '', address: 'Via Milano 2' }
+      ];
+
+      component.rifDetails = { mainDriverId: 'c1' };
+      component.onRifMainDriverChange();
+      expect(component.rifDetails.driverPhone).toBe('3339998877');
+
+      // Change to c2 who has no phone
+      component.rifDetails.mainDriverId = 'c2';
+      component.onRifMainDriverChange();
+      expect(component.rifDetails.driverPhone).toBe('');
+      expect(component.rifDetails.driverAddress).toBe('Via Milano 2');
+    });
+
+    it('should sanitize mock phone +393331234567 in onRifMainDriverChange', () => {
+      component.availableCustomers = [
+        { id: 'c-mock', firstName: 'Mock', lastName: 'User', phone: '+393331234567' }
+      ];
+
+      component.rifDetails = { mainDriverId: 'c-mock' };
+      component.onRifMainDriverChange();
+      expect(component.rifDetails.driverPhone).toBe('');
     });
   });
 });

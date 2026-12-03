@@ -373,5 +373,32 @@ describe('CalendarTabComponent', () => {
       // String format
       expect(component.calculateRentalDays('2026-10-20', '2026-10-27')).toBe(7);
     });
+
+    it('should NOT inherit previous driver phone when changing driver to one without phone', () => {
+      component.availableCustomers = [
+        { id: 'driver-1', firstName: 'Mario', lastName: 'Rossi', phone: '3401122334', address: 'Via Roma 1' },
+        { id: 'driver-2', firstName: 'Luigi', lastName: 'Verdi', phone: '', address: 'Via Milano 2' }
+      ];
+
+      component.contractDetails = { mainDriverId: 'driver-1', driverPhone: '3401122334' };
+      component.onMainDriverChange();
+      expect(component.contractDetails.driverPhone).toBe('3401122334');
+
+      // Change to driver-2 who has no phone
+      component.contractDetails.mainDriverId = 'driver-2';
+      component.onMainDriverChange();
+      expect(component.contractDetails.driverPhone).toBe('');
+      expect(component.contractDetails.driverAddress).toBe('Via Milano 2');
+    });
+
+    it('should sanitize mock phone +393331234567 to empty string in onMainDriverChange', () => {
+      component.availableCustomers = [
+        { id: 'driver-mock', firstName: 'Test', lastName: 'Mock', phone: '+393331234567' }
+      ];
+
+      component.contractDetails = { mainDriverId: 'driver-mock' };
+      component.onMainDriverChange();
+      expect(component.contractDetails.driverPhone).toBe('');
+    });
   });
 });

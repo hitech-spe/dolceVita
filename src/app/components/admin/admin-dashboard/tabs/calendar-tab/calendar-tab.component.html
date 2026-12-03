@@ -226,31 +226,31 @@
               <input type="hidden" [(ngModel)]="newRental.vehicleId" name="vehicleId" required />
             </div>
             <div class="form-group full-width" style="display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin-top: 0.25rem;">
-              <input type="checkbox" id="isQuickCustomer" [(ngModel)]="isQuickCustomer" name="isQuickCustomer" style="width: auto; cursor: pointer; margin-bottom: 0;">
+              <input type="checkbox" id="isQuickCustomer" [(ngModel)]="isQuickCustomer" (change)="onToggleQuickCustomer()" name="isQuickCustomer" style="width: auto; cursor: pointer; margin-bottom: 0;">
               <label for="isQuickCustomer" style="cursor: pointer; margin-bottom: 0; font-weight: 600;">Nuovo Cliente (Registrazione Rapida)</label>
             </div>
 
             @if (isQuickCustomer) {
               <div class="form-group">
                 <label>Nome Cliente</label>
-                <input type="text" [(ngModel)]="quickCustomer.firstName" name="quickFirstName" placeholder="Es. Mario" required>
+                <input type="text" [(ngModel)]="quickCustomer.firstName" name="quickFirstName" placeholder="Es. Mario" required autocomplete="off">
               </div>
               <div class="form-group">
                 <label>Cognome Cliente</label>
-                <input type="text" [(ngModel)]="quickCustomer.lastName" name="quickLastName" placeholder="Es. Rossi" required>
+                <input type="text" [(ngModel)]="quickCustomer.lastName" name="quickLastName" placeholder="Es. Rossi" required autocomplete="off">
               </div>
               <div class="form-group">
                 <label>Telefono</label>
-                <input type="text" [(ngModel)]="quickCustomer.phone" name="quickPhone" placeholder="Es. 3331234567">
+                <input type="text" [(ngModel)]="quickCustomer.phone" name="quickPhone" placeholder="Es. 3331234567" autocomplete="off">
               </div>
               <div class="form-group">
                 <label>Indirizzo di Residenza</label>
-                <input type="text" [(ngModel)]="quickCustomer.address" name="quickAddress" placeholder="Es. Via Roma 10, Mottola">
+                <input type="text" [(ngModel)]="quickCustomer.address" name="quickAddress" placeholder="Es. Via Roma 10, Mottola" autocomplete="off">
               </div>
             } @else {
               <div class="form-group">
                 <label>Cliente</label>
-                <app-customer-select [(customerId)]="newRental.customerId" [customers]="availableCustomers" placeholder="Cerca o seleziona un cliente..."></app-customer-select>
+                <app-customer-select [(customerId)]="newRental.customerId" (customerIdChange)="onRentalCustomerChange($event)" [customers]="availableCustomers" placeholder="Cerca o seleziona un cliente..."></app-customer-select>
               </div>
             }
             <div class="form-group">
@@ -575,7 +575,7 @@
           </button>
         </div>
 
-        <form (submit)="generateContract()" class="rental-form" style="max-height: 70vh; overflow-y: auto; padding-right: 5px;">
+        <form (submit)="generateContract()" class="rental-form" autocomplete="off" style="max-height: 70vh; overflow-y: auto; padding-right: 5px;">
           <!-- SECTION 1: DATI BASE CONTRATTO -->
           <h4 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; border-left: 3px solid var(--accent); padding-left: 8px; margin-bottom: 1rem;">Dati Base Contratto</h4>
           <div class="form-grid" style="margin-bottom: 1.5rem;">
@@ -721,7 +721,7 @@
                 </div>
                 <div class="form-group">
                   <label>Telefono Azienda</label>
-                  <input type="text" [(ngModel)]="contractDetails.companyPhone" name="companyPhone">
+                  <input type="text" [(ngModel)]="contractDetails.companyPhone" name="companyPhone" autocomplete="off" placeholder="Es. 080 1234567">
                 </div>
                 <div class="form-group full-width">
                   <label>PEC / Codice Univoco (Fatturazione)</label>
@@ -784,7 +784,7 @@
                 </div>
                 <div class="form-group">
                   <label>Telefono Conducente</label>
-                  <input type="text" [(ngModel)]="contractDetails.driverPhone" name="driverPhone" placeholder="Es. +39 333 1234567">
+                  <input type="text" [(ngModel)]="contractDetails.driverPhone" name="driverPhone" autocomplete="off" placeholder="Numero cellulare conducente">
                 </div>
               </div>
             </div>
@@ -813,11 +813,11 @@
               <div class="form-grid" style="background: white; padding: 0.8rem; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
                 <div class="form-group">
                   <label>Residenza Conducente Aggiuntivo 1</label>
-                  <input type="text" [(ngModel)]="contractDetails.additionalDriver1Address" name="additionalDriver1Address" placeholder="Indirizzo di residenza">
+                  <input type="text" [(ngModel)]="contractDetails.additionalDriver1Address" name="additionalDriver1Address" placeholder="Indirizzo di residenza" autocomplete="off">
                 </div>
                 <div class="form-group">
                   <label>Telefono Conducente Aggiuntivo 1</label>
-                  <input type="text" [(ngModel)]="contractDetails.additionalDriver1Phone" name="additionalDriver1Phone" placeholder="Numero di telefono">
+                  <input type="text" [(ngModel)]="contractDetails.additionalDriver1Phone" name="additionalDriver1Phone" placeholder="Numero di telefono" autocomplete="off">
                 </div>
               </div>
             }
@@ -827,11 +827,11 @@
               <div class="form-grid" style="background: white; padding: 0.8rem; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
                 <div class="form-group">
                   <label>Residenza Conducente Aggiuntivo 2</label>
-                  <input type="text" [(ngModel)]="contractDetails.additionalDriver2Address" name="additionalDriver2Address" placeholder="Indirizzo di residenza">
+                  <input type="text" [(ngModel)]="contractDetails.additionalDriver2Address" name="additionalDriver2Address" placeholder="Indirizzo di residenza" autocomplete="off">
                 </div>
                 <div class="form-group">
                   <label>Telefono Conducente Aggiuntivo 2</label>
-                  <input type="text" [(ngModel)]="contractDetails.additionalDriver2Phone" name="additionalDriver2Phone" placeholder="Numero di telefono">
+                  <input type="text" [(ngModel)]="contractDetails.additionalDriver2Phone" name="additionalDriver2Phone" placeholder="Numero di telefono" autocomplete="off">
                 </div>
               </div>
             }

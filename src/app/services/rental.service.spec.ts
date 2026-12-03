@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { RentalService } from './rental.service';
 import { API_CONFIG } from '../config/api.config';
-import { Firestore } from '@angular/fire/firestore';
+import { Firestore, Timestamp } from '@angular/fire/firestore';
 import { Storage } from '@angular/fire/storage';
 
 describe('RentalService (Backend Contract Endpoints)', () => {
@@ -205,6 +205,36 @@ describe('RentalService (Backend Contract Endpoints)', () => {
           'Content-Type': 'application/pdf'
         }
       });
+    });
+
+    it('should NOT inject mock phone +393331234567 in mapToCargosFormat when phone is empty', () => {
+      const dummyRental: any = { startDate: new Date(), endDate: new Date() };
+      const dummyVehicle: any = { plate: 'AA111BB', brand: 'Fiat', model: 'Panda' };
+      const dummyCustomer: any = { firstName: 'Mario', lastName: 'Rossi', phone: '' };
+      const dummyDetails: any = { contractNumber: '999', driverPhone: '' };
+
+      const res = service.mapToCargosFormat(dummyRental, dummyVehicle, dummyCustomer, dummyDetails, Timestamp.now());
+      expect(res.conducente_contraente_recapito).toBe('');
+    });
+
+    it('should sanitize +393331234567 to empty string in mapToCargosFormat', () => {
+      const dummyRental: any = { startDate: new Date(), endDate: new Date() };
+      const dummyVehicle: any = { plate: 'AA111BB', brand: 'Fiat', model: 'Panda' };
+      const dummyCustomer: any = { firstName: 'Mario', lastName: 'Rossi', phone: '+393331234567' };
+      const dummyDetails: any = { contractNumber: '999', driverPhone: '+393331234567' };
+
+      const res = service.mapToCargosFormat(dummyRental, dummyVehicle, dummyCustomer, dummyDetails, Timestamp.now());
+      expect(res.conducente_contraente_recapito).toBe('');
+    });
+
+    it('should prioritize details.driverPhone in mapToCargosFormat', () => {
+      const dummyRental: any = { startDate: new Date(), endDate: new Date() };
+      const dummyVehicle: any = { plate: 'AA111BB', brand: 'Fiat', model: 'Panda' };
+      const dummyCustomer: any = { firstName: 'Mario', lastName: 'Rossi', phone: '333111222' };
+      const dummyDetails: any = { contractNumber: '999', driverPhone: '340555666' };
+
+      const res = service.mapToCargosFormat(dummyRental, dummyVehicle, dummyCustomer, dummyDetails, Timestamp.now());
+      expect(res.conducente_contraente_recapito).toBe('340555666');
     });
   });
 });

@@ -241,13 +241,18 @@ export class ContractsTabComponent implements OnInit {
         }
       }
     }
+    if (this.editedDetails.driverPhone === '+393331234567' || this.editedDetails.driverPhone === '3331234567' || this.editedDetails.driverPhone === '+39 333 1234567') {
+      this.editedDetails.driverPhone = '';
+    }
     if (!this.editedDetails.driverPhone) {
-      if (contract.conducente_contraente_recapito) {
-        this.editedDetails.driverPhone = contract.conducente_contraente_recapito;
+      const recapito = (contract.conducente_contraente_recapito || '').trim();
+      if (recapito && recapito !== '+393331234567' && recapito !== '3331234567' && recapito !== '+39 333 1234567') {
+        this.editedDetails.driverPhone = recapito;
       } else if (this.editedDetails.mainDriverId) {
         const driver = this.availableCustomers.find(c => c.id === this.editedDetails.mainDriverId);
-        if (driver?.phone) {
-          this.editedDetails.driverPhone = driver.phone;
+        const dPhone = (driver?.phone || '').trim();
+        if (dPhone && dPhone !== '+393331234567' && dPhone !== '3331234567' && dPhone !== '+39 333 1234567') {
+          this.editedDetails.driverPhone = dPhone;
         }
       }
     }
@@ -394,7 +399,8 @@ export class ContractsTabComponent implements OnInit {
       this.editedDetails.driverLicenseReleasedBy = driver.licenseReleasedBy || '';
       this.editedDetails.driverLicenseCountry = driver.licenseCountry || 'Italia';
       this.editedDetails.driverAddress = driver.address || '';
-      this.editedDetails.driverPhone = driver.phone || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.editedDetails.driverPhone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
     } else {
       this.editedDetails.driverBirthPlace = '';
       this.editedDetails.driverBirthDate = '';
@@ -413,7 +419,8 @@ export class ContractsTabComponent implements OnInit {
     const driver = this.availableCustomers.find(c => c.id === driverId);
     if (driver) {
       this.editedDetails.additionalDriver1Address = driver.address || '';
-      this.editedDetails.additionalDriver1Phone = driver.phone || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.editedDetails.additionalDriver1Phone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
     } else {
       this.editedDetails.additionalDriver1Address = '';
       this.editedDetails.additionalDriver1Phone = '';
@@ -425,7 +432,8 @@ export class ContractsTabComponent implements OnInit {
     const driver = this.availableCustomers.find(c => c.id === driverId);
     if (driver) {
       this.editedDetails.additionalDriver2Address = driver.address || '';
-      this.editedDetails.additionalDriver2Phone = driver.phone || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.editedDetails.additionalDriver2Phone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
     } else {
       this.editedDetails.additionalDriver2Address = '';
       this.editedDetails.additionalDriver2Phone = '';
@@ -510,7 +518,12 @@ export class ContractsTabComponent implements OnInit {
         conducente_contraente_docide_luogoril: this.editedDetails.driverLicenseReleasedBy || this.editedDetails.driverBirthPlace || 'Mottola',
         conducente_contraente_docide_luogoril_paese: this.editedDetails.driverLicenseCountry || 'Italia',
         conducente_contraente_residenza_indirizzo: this.editedDetails.driverAddress ? this.editedDetails.driverAddress.trim() : (this.editingContract.conducente_contraente_residenza_indirizzo || null as any),
-        conducente_contraente_recapito: this.editedDetails.driverPhone ? this.editedDetails.driverPhone.trim() : (this.editingContract.conducente_contraente_recapito || null as any),
+        conducente_contraente_recapito: (() => {
+          const p = (this.editedDetails.driverPhone || '').trim();
+          if (p && p !== '+393331234567' && p !== '3331234567' && p !== '+39 333 1234567') return p;
+          const oldR = (this.editingContract.conducente_contraente_recapito || '').trim();
+          return (oldR && oldR !== '+393331234567' && oldR !== '3331234567' && oldR !== '+39 333 1234567') ? oldR : (null as any);
+        })(),
         conducente_contraente_residenza_luogo: null as any,
         conducente_contraente_residenza_luogo_cod: null as any
       };
@@ -606,7 +619,7 @@ export class ContractsTabComponent implements OnInit {
 
         const newPhone = (this.editedDetails.driverPhone || '').trim();
         const oldPhone = (driver?.phone || '').trim();
-        if (newPhone && newPhone !== oldPhone) {
+        if (newPhone && newPhone !== oldPhone && newPhone !== '+393331234567' && newPhone !== '3331234567' && newPhone !== '+39 333 1234567') {
           updateData.phone = newPhone;
         }
 
@@ -822,8 +835,19 @@ export class ContractsTabComponent implements OnInit {
       this.rifDetails.driverLicenseExpiry = this.formatDateForInput(driver.licenseExpiry);
       this.rifDetails.driverLicenseReleasedBy = driver.licenseReleasedBy || '';
       this.rifDetails.driverLicenseCountry = driver.licenseCountry || 'Italia';
-      this.rifDetails.driverAddress = driver.address || this.rifDetails.driverAddress || '';
-      this.rifDetails.driverPhone = driver.phone || this.rifDetails.driverPhone || '';
+      this.rifDetails.driverAddress = driver.address || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.rifDetails.driverPhone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
+    } else {
+      this.rifDetails.driverBirthPlace = '';
+      this.rifDetails.driverBirthDate = '';
+      this.rifDetails.driverLicenseNumber = '';
+      this.rifDetails.driverLicenseIssueDate = '';
+      this.rifDetails.driverLicenseExpiry = '';
+      this.rifDetails.driverLicenseReleasedBy = '';
+      this.rifDetails.driverLicenseCountry = 'Italia';
+      this.rifDetails.driverAddress = '';
+      this.rifDetails.driverPhone = '';
     }
   }
 
@@ -832,7 +856,8 @@ export class ContractsTabComponent implements OnInit {
     const driver = this.availableCustomers.find(c => c.id === driverId);
     if (driver) {
       this.rifDetails.additionalDriver1Address = driver.address || '';
-      this.rifDetails.additionalDriver1Phone = driver.phone || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.rifDetails.additionalDriver1Phone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
     } else {
       this.rifDetails.additionalDriver1Address = '';
       this.rifDetails.additionalDriver1Phone = '';
@@ -844,7 +869,8 @@ export class ContractsTabComponent implements OnInit {
     const driver = this.availableCustomers.find(c => c.id === driverId);
     if (driver) {
       this.rifDetails.additionalDriver2Address = driver.address || '';
-      this.rifDetails.additionalDriver2Phone = driver.phone || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.rifDetails.additionalDriver2Phone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
     } else {
       this.rifDetails.additionalDriver2Address = '';
       this.rifDetails.additionalDriver2Phone = '';

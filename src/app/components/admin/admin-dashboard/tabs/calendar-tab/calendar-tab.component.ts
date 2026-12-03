@@ -828,6 +828,10 @@ export class CalendarTabComponent implements OnInit {
 
   openRentalModal(rental?: Rental) {
     this.warmupService.pingBackend();
+    this.contractCustomer = undefined;
+    this.contractRental = undefined;
+    this.contractVehicle = undefined;
+    this.contractDetails = {};
     this.isQuickCustomer = false;
     this.quickCustomer = { firstName: '', lastName: '', phone: '', address: '' };
     if (rental) {
@@ -843,6 +847,9 @@ export class CalendarTabComponent implements OnInit {
         startPeriod: rental.startPeriod || 'Mat',
         endPeriod: rental.endPeriod || 'Mat'
       };
+      if (rental.customerId) {
+        this.contractCustomer = this.availableCustomers.find(c => c.id === rental.customerId);
+      }
     } else {
       this.isEditMode = false;
       this.editingRentalId = undefined;
@@ -917,8 +924,38 @@ export class CalendarTabComponent implements OnInit {
     this.selectedRental = null;
     this.selectedStatusForAction = null;
     this.selectedDayForAction = null;
+    this.contractCustomer = undefined;
+    this.contractRental = undefined;
+    this.contractVehicle = undefined;
+    this.contractDetails = {};
     this.isQuickCustomer = false;
     this.quickCustomer = { firstName: '', lastName: '', phone: '', address: '' };
+  }
+
+  onRentalCustomerChange(customerId: string) {
+    this.newRental.customerId = customerId;
+    const cust = this.availableCustomers.find(c => c.id === customerId);
+    if (cust) {
+      this.newRental.customerName = `${cust.firstName} ${cust.lastName}`.trim();
+      const rawPhone = (cust.phone || '').trim();
+      this.newRental.customerPhone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
+      this.contractCustomer = cust;
+    } else {
+      this.newRental.customerName = '';
+      this.newRental.customerPhone = '';
+      this.contractCustomer = undefined;
+    }
+  }
+
+  onToggleQuickCustomer() {
+    if (!this.isQuickCustomer) {
+      this.quickCustomer = { firstName: '', lastName: '', phone: '', address: '' };
+    } else {
+      this.newRental.customerId = '';
+      this.newRental.customerName = '';
+      this.newRental.customerPhone = '';
+      this.contractCustomer = undefined;
+    }
   }
 
   // --- SALVATAGGIO DATI ---
@@ -1375,18 +1412,26 @@ export class CalendarTabComponent implements OnInit {
     this.isRentalModalOpen = false; // chiudi modale noleggio standard
     this.contractRental = rental;
     this.contractVehicle = this.availableVehicles.find(v => v.id === rental.vehicleId);
-    if (!this.contractCustomer) {
-      this.contractCustomer = this.availableCustomers.find(c => c.id && c.id === rental.customerId);
-    }
-
-    // Se per qualche motivo il cliente non è ancora in cache (es. appena registrato o sincronizzazione realtime pendente)
-    if (!this.contractCustomer && rental.customerName) {
+    
+    if (this.isQuickCustomer && this.quickCustomer?.firstName) {
       this.contractCustomer = {
-        id: rental.customerId || '',
-        firstName: rental.customerName ? rental.customerName.split(' ')[0] : 'Cliente',
-        lastName: rental.customerName ? rental.customerName.split(' ').slice(1).join(' ') : ''
+        id: '',
+        firstName: this.quickCustomer.firstName.trim(),
+        lastName: (this.quickCustomer.lastName || '').trim(),
+        phone: (this.quickCustomer.phone || '').trim(),
+        address: (this.quickCustomer.address || '').trim()
       };
-      this.availableCustomers = [this.contractCustomer, ...this.availableCustomers];
+    } else {
+      this.contractCustomer = this.availableCustomers.find(c => c.id && c.id === rental.customerId);
+      // Se per qualche motivo il cliente non è ancora in cache (es. appena registrato o sincronizzazione realtime pendente)
+      if (!this.contractCustomer && rental.customerName) {
+        this.contractCustomer = {
+          id: rental.customerId || '',
+          firstName: rental.customerName ? rental.customerName.split(' ')[0] : 'Cliente',
+          lastName: rental.customerName ? rental.customerName.split(' ').slice(1).join(' ') : ''
+        };
+        this.availableCustomers = [this.contractCustomer, ...this.availableCustomers];
+      }
     }
     
     this.companySearchTerm = '';
@@ -1411,15 +1456,18 @@ export class CalendarTabComponent implements OnInit {
       companyPhone: '',
       companyPec: '',
       mainDriverId: rental.customerId || (this.contractCustomer ? (this.contractCustomer.id || '') : ''),
-      driverBirthPlace: this.contractCustomer?.birthPlace || (this.quickCustomer?.birthPlace || ''),
-      driverBirthDate: this.formatDateForInput(this.contractCustomer?.birthDate || this.quickCustomer?.birthDate),
-      driverLicenseNumber: this.contractCustomer?.licenseNumber || (this.quickCustomer?.licenseNumber || ''),
+      driverBirthPlace: this.contractCustomer?.birthPlace || (this.isQuickCustomer ? this.quickCustomer?.birthPlace : '') || '',
+      driverBirthDate: this.formatDateForInput(this.contractCustomer?.birthDate || (this.isQuickCustomer ? this.quickCustomer?.birthDate : undefined)),
+      driverLicenseNumber: this.contractCustomer?.licenseNumber || (this.isQuickCustomer ? this.quickCustomer?.licenseNumber : '') || '',
       driverLicenseIssueDate: this.formatDateForInput(this.contractCustomer?.licenseIssueDate),
       driverLicenseExpiry: this.formatDateForInput(this.contractCustomer?.licenseExpiry),
       driverLicenseReleasedBy: this.contractCustomer?.licenseReleasedBy || '',
       driverLicenseCountry: this.contractCustomer?.licenseCountry || 'Italia',
-      driverAddress: this.contractCustomer?.address || (this.quickCustomer?.address || ''),
-      driverPhone: this.contractCustomer?.phone || (this.quickCustomer?.phone || ''),
+      driverAddress: this.contractCustomer?.address || (this.isQuickCustomer ? this.quickCustomer?.address : '') || '',
+      driverPhone: (() => {
+        const raw = (this.contractCustomer?.phone || (this.isQuickCustomer ? this.quickCustomer?.phone : '') || '').trim();
+        return (raw === '+393331234567' || raw === '3331234567' || raw === '+39 333 1234567') ? '' : raw;
+      })(),
       additionalDriver1Id: '',
       additionalDriver2Id: '',
       baseRate: 0,
@@ -1488,17 +1536,18 @@ export class CalendarTabComponent implements OnInit {
 
   onMainDriverChange() {
     const driverId = this.contractDetails.mainDriverId;
-    const driver = this.availableCustomers.find(c => c.id && c.id === driverId) || this.contractCustomer;
+    const driver = driverId ? this.availableCustomers.find(c => c.id && c.id === driverId) : this.contractCustomer;
     if (driver) {
-      this.contractDetails.driverBirthPlace = driver.birthPlace || this.contractDetails.driverBirthPlace || '';
-      this.contractDetails.driverBirthDate = this.formatDateForInput(driver.birthDate) || this.contractDetails.driverBirthDate || '';
-      this.contractDetails.driverLicenseNumber = driver.licenseNumber || this.contractDetails.driverLicenseNumber || '';
-      this.contractDetails.driverLicenseIssueDate = this.formatDateForInput(driver.licenseIssueDate) || this.contractDetails.driverLicenseIssueDate || '';
-      this.contractDetails.driverLicenseExpiry = this.formatDateForInput(driver.licenseExpiry) || this.contractDetails.driverLicenseExpiry || '';
-      this.contractDetails.driverLicenseReleasedBy = driver.licenseReleasedBy || this.contractDetails.driverLicenseReleasedBy || '';
-      this.contractDetails.driverLicenseCountry = driver.licenseCountry || this.contractDetails.driverLicenseCountry || 'Italia';
-      this.contractDetails.driverAddress = driver.address || this.contractDetails.driverAddress || '';
-      this.contractDetails.driverPhone = driver.phone || this.contractDetails.driverPhone || '';
+      this.contractDetails.driverBirthPlace = driver.birthPlace || '';
+      this.contractDetails.driverBirthDate = this.formatDateForInput(driver.birthDate) || '';
+      this.contractDetails.driverLicenseNumber = driver.licenseNumber || '';
+      this.contractDetails.driverLicenseIssueDate = this.formatDateForInput(driver.licenseIssueDate) || '';
+      this.contractDetails.driverLicenseExpiry = this.formatDateForInput(driver.licenseExpiry) || '';
+      this.contractDetails.driverLicenseReleasedBy = driver.licenseReleasedBy || '';
+      this.contractDetails.driverLicenseCountry = driver.licenseCountry || 'Italia';
+      this.contractDetails.driverAddress = driver.address || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.contractDetails.driverPhone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
     } else {
       this.contractDetails.driverBirthPlace = '';
       this.contractDetails.driverBirthDate = '';
@@ -1517,7 +1566,8 @@ export class CalendarTabComponent implements OnInit {
     const driver = this.availableCustomers.find(c => c.id === driverId);
     if (driver) {
       this.contractDetails.additionalDriver1Address = driver.address || '';
-      this.contractDetails.additionalDriver1Phone = driver.phone || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.contractDetails.additionalDriver1Phone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
     } else {
       this.contractDetails.additionalDriver1Address = '';
       this.contractDetails.additionalDriver1Phone = '';
@@ -1529,7 +1579,8 @@ export class CalendarTabComponent implements OnInit {
     const driver = this.availableCustomers.find(c => c.id === driverId);
     if (driver) {
       this.contractDetails.additionalDriver2Address = driver.address || '';
-      this.contractDetails.additionalDriver2Phone = driver.phone || '';
+      const rawPhone = (driver.phone || '').trim();
+      this.contractDetails.additionalDriver2Phone = (rawPhone === '+393331234567' || rawPhone === '3331234567' || rawPhone === '+39 333 1234567') ? '' : rawPhone;
     } else {
       this.contractDetails.additionalDriver2Address = '';
       this.contractDetails.additionalDriver2Phone = '';
@@ -1586,7 +1637,12 @@ export class CalendarTabComponent implements OnInit {
       if (this.isQuickCustomer && this.quickCustomer) {
         if (this.quickCustomer.firstName) customerUpdates['firstName'] = this.quickCustomer.firstName.trim();
         if (this.quickCustomer.lastName) customerUpdates['lastName'] = this.quickCustomer.lastName.trim();
-        if (this.quickCustomer.phone) customerUpdates['phone'] = this.quickCustomer.phone.trim();
+        if (this.quickCustomer.phone) {
+          const qp = this.quickCustomer.phone.trim();
+          if (qp && qp !== '+393331234567' && qp !== '3331234567' && qp !== '+39 333 1234567') {
+            customerUpdates['phone'] = qp;
+          }
+        }
         if (this.quickCustomer.address) customerUpdates['address'] = this.quickCustomer.address.trim();
       }
       if (this.contractDetails.driverBirthPlace) customerUpdates['birthPlace'] = this.contractDetails.driverBirthPlace;
@@ -1597,7 +1653,12 @@ export class CalendarTabComponent implements OnInit {
       if (this.contractDetails.driverLicenseReleasedBy) customerUpdates['licenseReleasedBy'] = this.contractDetails.driverLicenseReleasedBy;
       if (this.contractDetails.driverLicenseCountry) customerUpdates['licenseCountry'] = this.contractDetails.driverLicenseCountry;
       if (this.contractDetails.driverAddress) customerUpdates['address'] = this.contractDetails.driverAddress.trim();
-      if (this.contractDetails.driverPhone) customerUpdates['phone'] = this.contractDetails.driverPhone.trim();
+      if (this.contractDetails.driverPhone) {
+        const dp = this.contractDetails.driverPhone.trim();
+        if (dp && dp !== '+393331234567' && dp !== '3331234567' && dp !== '+39 333 1234567') {
+          customerUpdates['phone'] = dp;
+        }
+      }
 
       // Dati aziendali opzionali
       const companyData = (this.contractDetails.isCompany && this.contractDetails.companyName && this.contractDetails.companyVat) ? {

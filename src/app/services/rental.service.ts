@@ -1492,6 +1492,9 @@ export class RentalService {
 
     const patentePaese = details.driverLicenseCountry || customer.licenseCountry || 'Italia';
 
+    const rawDriverPhone = (details?.driverPhone || details?.companyPhone || customer?.phone || '').trim();
+    const cleanDriverPhone = (rawDriverPhone === '+393331234567' || rawDriverPhone === '3331234567' || rawDriverPhone === '+39 333 1234567') ? '' : rawDriverPhone;
+
     return {
       contratto_id: details.contractNumber || '',
       contratto_data: formatDateTime(date),
@@ -1525,7 +1528,7 @@ export class RentalService {
       conducente_contraente_patente_numero: licenseNum,
       conducente_contraente_patente_luogoril: rilascioLuogo,
       conducente_contraente_patente_luogoril_paese: patentePaese,
-      conducente_contraente_recapito: customer.phone || '+393331234567'
+      conducente_contraente_recapito: cleanDriverPhone
     };
   }
 
